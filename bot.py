@@ -1,3 +1,4 @@
+import asyncio
 import os
 import random
 import logging
@@ -39,8 +40,9 @@ MAIN_KEYBOARD = ReplyKeyboardMarkup(
 )
 
 
-def generate_compliment() -> str:
-    response = groq_client.chat.completions.create(
+async def generate_compliment() -> str:
+    loop = asyncio.get_event_loop()
+    response = await loop.run_in_executor(None, lambda: groq_client.chat.completions.create(
         model="llama-3.3-70b-versatile",
         messages=[
             {
@@ -60,7 +62,7 @@ def generate_compliment() -> str:
         ],
         temperature=1.1,
         max_tokens=200,
-    )
+    ))
     return response.choices[0].message.content.strip()
 
 
@@ -82,7 +84,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
     if text == "💝 Случайный комплимент":
         await update.message.chat.send_action("typing")
-        compliment = generate_compliment()
+        compliment = await generate_compliment()
         await update.message.reply_text(compliment)
 
     elif text == "📸 Любимцы":
@@ -103,7 +105,7 @@ async def hourly_send(context: ContextTypes.DEFAULT_TYPE) -> None:
         logger.warning("CHAT_ID не задан, пропускаю авто-отправку")
         return
 
-    compliment = generate_compliment()
+    compliment = await generate_compliment()
     photo_path = get_random_photo()
 
     if photo_path:
