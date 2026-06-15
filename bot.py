@@ -13,7 +13,7 @@ from telegram.ext import (
     filters,
     ContextTypes,
 )
-from groq import Groq
+from openai import OpenAI
 
 load_dotenv()
 
@@ -24,12 +24,15 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 CHAT_ID = os.getenv("CHAT_ID")  # твой chat_id для авто-отправки
 
 PHOTOS_DIR = Path(__file__).parent / "photos"
 
-groq_client = Groq(api_key=GROQ_API_KEY)
+openrouter_client = OpenAI(
+    api_key=OPENROUTER_API_KEY,
+    base_url="https://openrouter.ai/api/v1",
+)
 
 MAIN_KEYBOARD = ReplyKeyboardMarkup(
     [
@@ -42,8 +45,8 @@ MAIN_KEYBOARD = ReplyKeyboardMarkup(
 
 async def generate_compliment() -> str:
     loop = asyncio.get_event_loop()
-    response = await loop.run_in_executor(None, lambda: groq_client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
+    response = await loop.run_in_executor(None, lambda: openrouter_client.chat.completions.create(
+        model="meta-llama/llama-3.3-70b-instruct",
         messages=[
             {
                 "role": "system",
